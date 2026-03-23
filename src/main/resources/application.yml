@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: batch-scheduler
+  profiles:
+    active: dev
+  datasource:
+    druid:
+      url: jdbc:postgresql://192.168.1.100:5432/batch_scheduler
+      username: ${DB_USER:postgres}
+      password: ${DB_PASSWORD:postgres}
+      driver-class-name: org.postgresql.Driver
+      initial-size: 5
+      max-active: 20
+      min-idle: 5
+      max-wait: 60000
+      time-between-eviction-runs-millis: 60000
+      min-evictable-idle-time-millis: 300000
+      validation-query: SELECT 1
+      test-on-borrow: true
+      test-on-return: false
+      test-while-idle: true
+      pool-prepared-statements: true
+      max-pool-prepared-statement-per-connection-size: 20
+  mybatis:
+    mapper-locations: classpath:mybatis/mapper/*.xml
+    type-aliases-package: com.yezongxi.batch.entity
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+spring.quartz:
+  job-store-type: jdbc
+  jdbc:
+    initialize-schema: never
+  properties:
+    org:
+      quartz:
+        scheduler:
+          instanceName: BatchScheduler
+          instanceId: AUTO
+        jobStore:
+          class: org.quartz.impl.jdbcjobstore.JobStoreTX
+          driverDelegateClass: org.quartz.impl.jdbcjobstore.PostgreSQLDelegate
+          tablePrefix: qrtz_
+          useProperties: false
+          misfireThreshold: 60000
+          clusterCheckinInterval: 15000
+        threadPool:
+          class: org.quartz.simpl.SimpleThreadPool
+          threadCount: 10
+          threadPriority: 5
+
+logging:
+  level:
+    root: INFO
+    com.yezongxi.batch: DEBUG
+    org.springframework: WARN
+    org.mybatis: WARN
+  file:
+    name: logs/batch-scheduler.log
+    max-size: 10MB
+    max-history: 30
+
+app:
+  schedule:
+    batch-job-cron: "0 0 17 * * ?"
+    monitor-job-cron: "0 */5 * * * ?"
+  external-project:
+    url: http://batch-service:8888
+    api-path: /api/batch/execute
+    timeout: 30000
+    retry-count: 3
+  retry:
+    max-retry-count: 3
+    retry-interval-seconds: 60
+    pre-retry-sql: ""
